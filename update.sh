@@ -139,14 +139,9 @@ reapply_symlinks() {
     link "$config_dir/gitignore_global" "$HOME/.gitignore_global"
     link "$config_dir/editorconfig" "$HOME/.editorconfig"
 
-    # Claude Code symlinks (global tier)
-    link "$config_dir/claude-code/global/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-    for hook in "$config_dir/claude-code/global/hooks/"*; do
-        link "$hook" "$HOME/.claude/hooks/$(basename "$hook")"
-    done
-    for rule in "$config_dir/claude-code/global/rules/"*; do
-        link "$rule" "$HOME/.claude/rules/$(basename "$rule")"
-    done
+    # Claude Code symlinks (global tier): the script also removes stale links
+    BACKUP_DIR="$BACKUP_DIR" bash "$SCRIPT_DIR/scripts/claude-code.sh" \
+        || warning "Claude Code configuration did not complete"
 
     # VS Code symlinks
     local vscode_user_dir="$HOME/Library/Application Support/Code/User"
@@ -162,29 +157,14 @@ reapply_symlinks() {
     success "Symlinks updated"
 }
 
-update_claude_code() {
-    info "Updating Claude Code configuration..."
-
-    # Re-run the claude-code script (it handles symlinks + plugin install)
-    if [[ -f "$SCRIPT_DIR/scripts/claude-code.sh" ]]; then
-        bash "$SCRIPT_DIR/scripts/claude-code.sh"
-    fi
-
-    success "Claude Code updated"
-}
-
 update_vscode() {
     info "Updating VS Code settings and extensions..."
 
-    if command -v code &>/dev/null; then
-        if [[ -f "$SCRIPT_DIR/scripts/vscode.sh" ]]; then
-            bash "$SCRIPT_DIR/scripts/vscode.sh"
-        fi
+    if bash "$SCRIPT_DIR/scripts/vscode.sh"; then
+        success "VS Code updated"
     else
-        warning "VS Code CLI not found, skipping"
+        warning "VS Code update did not complete"
     fi
-
-    success "VS Code updated"
 }
 
 # =============================================================================
@@ -204,7 +184,6 @@ main() {
     local update_brew=false
     local update_plugins=false
     local update_node_flag=false
-    local update_claude_flag=false
     local update_vscode_flag=false
 
     while [[ $# -gt 0 ]]; do
@@ -225,10 +204,6 @@ main() {
                 update_node_flag=true
                 shift
                 ;;
-            --claude)
-                update_claude_flag=true
-                shift
-                ;;
             --vscode)
                 update_vscode_flag=true
                 shift
@@ -245,7 +220,6 @@ main() {
                 echo "  --brew      Update Homebrew packages"
                 echo "  --plugins   Update zsh-snap plugins"
                 echo "  --node      Update Node.js to latest LTS"
-                echo "  --claude    Update Claude Code config + plugins"
                 echo "  --vscode    Update VS Code settings + extensions"
                 echo "  --no-pull   Skip git pull"
                 echo "  --help      Show this help"
@@ -263,7 +237,6 @@ main() {
         update_brew=true
         update_plugins=true
         update_node_flag=true
-        update_claude_flag=true
         update_vscode_flag=true
     fi
 
@@ -288,11 +261,6 @@ main() {
 
     if [[ "$update_node_flag" == true ]]; then
         update_node
-        echo ""
-    fi
-
-    if [[ "$update_claude_flag" == true ]]; then
-        update_claude_code
         echo ""
     fi
 

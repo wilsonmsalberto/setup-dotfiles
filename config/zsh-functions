@@ -47,9 +47,7 @@ fixssh() {
 # Usage: git-workuser or git-homeuser
 # -----------------------------------------------------------------------------
 git-workuser() {
-    git config user.email "wilson.alberto@olx.com"
-    git config user.name "Wilson Alberto"
-    echo "Switched to work Git user: wilson.alberto@olx.com"
+    git workuser
 }
 
 git-homeuser() {
@@ -328,3 +326,5 @@ serve() {
 dsize() {
     du -sh "${1:-.}"/* 2>/dev/null | sort -hr | head -20
 }
+
+cleanzip(){ zip -d $1 $2 __MACOSX/\* \*/.DS_Store; }

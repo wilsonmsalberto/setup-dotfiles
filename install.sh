@@ -312,7 +312,7 @@ configure_iterm2() {
 }
 
 configure_extras() {
-    info "Configuring extras (GitHub CLI, Espanso)..."
+    info "Configuring extras (GitHub CLI)..."
     run_script "$SCRIPTS_DIR/extras.sh"
 }
 
@@ -375,8 +375,8 @@ run_interactive() {
         configure_iterm2
     fi
 
-    # Extras (GH CLI, Espanso)
-    if ask_yes_no "Configure extras (GitHub CLI, Espanso)?" "y"; then
+    # Extras (GH CLI)
+    if ask_yes_no "Configure extras (GitHub CLI)?" "y"; then
         configure_extras
     fi
 }
@@ -465,7 +465,7 @@ print_summary() {
     echo "     ./scripts/claude-code.sh    # Claude Code config"
     echo "     ./scripts/vscode.sh         # VS Code"
     echo "     ./scripts/iterm2.sh         # iTerm2 profile"
-    echo "     ./scripts/extras.sh         # GH CLI, Espanso"
+    echo "     ./scripts/extras.sh         # GH CLI"
     echo ""
 
     echo "  For verification, run:"

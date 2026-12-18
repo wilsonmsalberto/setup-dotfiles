@@ -390,6 +390,8 @@ test_claude_code() {
     test_file "$HOME/.claude/settings.json" "Claude Code settings"
     test_directory "$HOME/.claude/hooks" "Claude Code hooks"
     test_directory "$HOME/.claude/rules" "Claude Code rules"
+    test_directory "$HOME/.claude/reference" "Claude Code reference files"
+    test_directory "$HOME/.claude/skills" "Claude Code skills"
 
     # Test hooks are executable
     if [[ -d "$HOME/.claude/hooks" ]]; then
@@ -407,11 +409,6 @@ test_claude_code() {
                 warn "$exec_count/$hook_count hooks are executable"
             fi
         fi
-    fi
-
-    # Test Work tier
-    if [[ -d "$HOME/Work" ]]; then
-        test_directory "$HOME/Work/.claude" "Work-tier Claude config"
     fi
 }
 
@@ -434,14 +431,19 @@ test_vscode() {
     test_symlink "$vscode_user_dir/settings.json" "$SCRIPT_DIR/config/vscode/settings.json" "VS Code settings"
     test_symlink "$vscode_user_dir/keybindings.json" "$SCRIPT_DIR/config/vscode/keybindings.json" "VS Code keybindings"
 
-    if ! command -v code &>/dev/null; then
-        warn "VS Code CLI not in PATH (install Shell Command from Command Palette)"
+    local code_bin
+    code_bin=$(command -v code || true)
+    if [[ -z "$code_bin" ]]; then
+        code_bin="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+    fi
+    if [[ ! -x "$code_bin" ]]; then
+        warn "VS Code CLI not found"
         return 0
     fi
 
     # Compare the installed extensions with the Brewfile list
     local installed
-    installed=$(code --list-extensions 2>/dev/null | tr '[:upper:]' '[:lower:]')
+    installed=$("$code_bin" --list-extensions 2>/dev/null | tr '[:upper:]' '[:lower:]')
     local missing=0
     local extension
     while IFS= read -r extension; do

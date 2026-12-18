@@ -120,6 +120,11 @@ fi
 
 # fzf (fuzzy finder)
 if command -v fzf &>/dev/null; then
+    if command -v fd &>/dev/null; then
+        export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git --exclude node_modules --exclude "Library/CloudStorage"'
+        export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+        export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git --exclude node_modules --exclude "Library/CloudStorage"'
+    fi
     source <(fzf --zsh)
 fi
 

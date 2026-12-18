@@ -2,7 +2,7 @@
 # Git Configuration
 # =============================================================================
 # This file is symlinked to ~/.gitconfig
-# Note: User name and email are set by scripts/git.sh
+# Note: scripts/git.sh writes machine values to ~/.gitconfig.local
 # =============================================================================
 
 [user]
@@ -58,7 +58,7 @@
 	conflictstyle = diff3
 
 [pull]
-	rebase = false
+	rebase = true
 
 [interactive]
 	diffFilter = delta --color-only
@@ -87,7 +87,8 @@
 [alias]
 	# User switching
 	homeuser = !git config user.email 'wilsonalberto@gmail.com' && echo 'Switched to home user: wilsonalberto@gmail.com'
-	workuser = !git config user.email 'wilson.alberto@olx.com' && echo 'Switched to work user: wilson.alberto@olx.com'
+	# workuser reads user.workEmail, which ~/.gitconfig.local holds
+	workuser = "!f() { e=$(git config --get user.workEmail) || { echo 'Set user.workEmail in ~/.gitconfig.local'; return 1; }; git config user.email \"$e\" && echo \"Switched to work user: $e\"; }; f"
 	user = config user.email
 
 	# Commit
@@ -109,7 +110,7 @@
 	tags = tag -l
 	branches = branch -a
 	remotes = remote -v
-	lg = log --oneline --graph --decorate
+	lg = log --graph --pretty='format:%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit --date=relative
 	fd = diff --cached
 	fdif = diff --cached
 	fdiff = diff --cached

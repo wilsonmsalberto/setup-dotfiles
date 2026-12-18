@@ -42,16 +42,8 @@ SYMLINKED_FILES=(
     "$HOME/.gitconfig"
     "$HOME/.gitignore_global"
     "$HOME/.editorconfig"
-    # Claude Code (global tier)
+    # Claude Code (remove_symlinks finds the links in the subfolders)
     "$HOME/.claude/CLAUDE.md"
-    "$HOME/.claude/hooks/security-check.js"
-    "$HOME/.claude/hooks/console-log-detector.js"
-    "$HOME/.claude/hooks/use-dedicated-tools.js"
-    "$HOME/.claude/hooks/cleanup-reminder.py"
-    "$HOME/.claude/hooks/preserve-context.py"
-    "$HOME/.claude/hooks/mcp-tool-suggester.py"
-    "$HOME/.claude/rules/config-hierarchy.md"
-    "$HOME/.claude/rules/web-fetching.md"
     # VS Code
     "$HOME/Library/Application Support/Code/User/settings.json"
     "$HOME/Library/Application Support/Code/User/keybindings.json"
@@ -141,6 +133,17 @@ remove_symlinks() {
         remove_symlink "$file"
     done
 
+    # Claude Code: each symlink that points into this repository
+    local folder
+    local link
+    for folder in hooks rules reference agents skills; do
+        for link in "$HOME/.claude/$folder"/*; do
+            if [[ -L "$link" ]] && [[ "$(readlink "$link")" == "$SCRIPT_DIR/"* ]]; then
+                remove_symlink "$link"
+            fi
+        done
+    done
+
     success "Symlinks removed"
 }
 
@@ -205,20 +208,8 @@ remove_directories() {
     echo "  - $HOME/Developer"
     echo "  - $HOME/Work"
     echo ""
-
-    read -r -p "Remove these directories? [y/N] " answer
-    if [[ "$answer" =~ ^[Yy] ]]; then
-        warning "This will delete any files in these directories!"
-        read -r -p "Are you sure? [y/N] " confirm
-        if [[ "$confirm" =~ ^[Yy] ]]; then
-            rm -rf "$HOME/Screenshots" 2>/dev/null || true
-            rm -rf "$HOME/Developer" 2>/dev/null || true
-            rm -rf "$HOME/Work" 2>/dev/null || true
-            success "Directories removed"
-        fi
-    else
-        info "Keeping directories"
-    fi
+    info "This script does not delete them: they can hold your projects."
+    info "Remove an empty one by hand if you do not need it."
 }
 
 reset_shell() {
@@ -235,10 +226,10 @@ show_homebrew_info() {
     echo ""
     echo "To remove Homebrew packages installed by dotfiles, run:"
     echo ""
-    echo "  # Remove all packages from Brewfile"
-    echo "  brew bundle cleanup --file=$SCRIPT_DIR/Brewfile --force"
+    echo "  # List the packages of the Brewfile"
+    echo "  brew bundle list --all --file=$SCRIPT_DIR/Brewfile"
     echo ""
-    echo "  # Or remove specific packages"
+    echo "  # Remove specific packages"
     echo "  brew uninstall <package>"
     echo ""
     echo "  # To completely remove Homebrew:"

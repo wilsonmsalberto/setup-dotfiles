@@ -26,7 +26,7 @@ source "$SCRIPT_DIR/lib/common.sh"
 # Default values (your current configuration)
 DEFAULT_GIT_NAME="Wilson Alberto"
 DEFAULT_GIT_EMAIL="wilsonalberto@gmail.com"
-DEFAULT_GIT_WORK_EMAIL="wilson.alberto@olx.com"
+DEFAULT_GIT_WORK_EMAIL=""
 
 # =============================================================================
 # Parse Arguments
@@ -141,7 +141,8 @@ run_interactive_setup() {
 
         prompt_with_default "Git user name" "$DEFAULT_GIT_NAME" git_name
         prompt_email_with_validation "Git email (personal)" "$DEFAULT_GIT_EMAIL" git_email
-        prompt_email_with_validation "Git email (work)" "$DEFAULT_GIT_WORK_EMAIL" git_work_email
+        read -r -p "Git email (work, optional) [$DEFAULT_GIT_WORK_EMAIL]: " git_work_email
+        git_work_email=${git_work_email:-$DEFAULT_GIT_WORK_EMAIL}
     fi
 
     # Confirm settings

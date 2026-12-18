@@ -35,6 +35,12 @@ VSCODE_APP="/Applications/Visual Studio Code.app"
 VSCODE_USER_DIR="$HOME/Library/Application Support/Code/User"
 VSCODE_CONFIG_DIR="$CONFIG_DIR/vscode"
 
+# The app holds its own CLI: use it when `code` is not in PATH
+CODE_BIN="$(command -v code || true)"
+if [[ -z "$CODE_BIN" ]]; then
+    CODE_BIN="$VSCODE_APP/Contents/Resources/app/bin/code"
+fi
+
 # =============================================================================
 # Helper Functions
 # =============================================================================
@@ -80,12 +86,10 @@ check_vscode_installed() {
 
     info "Visual Studio Code.app found"
 
-    if ! command -v code >/dev/null 2>&1; then
-        warning "VS Code CLI not found in PATH"
-        warning "To install it, open VS Code and run:"
-        warning "  Cmd+Shift+P -> 'Shell Command: Install 'code' command in PATH'"
+    if [[ -x "$CODE_BIN" ]]; then
+        info "VS Code CLI: $CODE_BIN"
     else
-        info "VS Code CLI available"
+        warning "VS Code CLI not found: $CODE_BIN"
     fi
 
     return 0
@@ -110,7 +114,7 @@ install_vscode_extensions() {
         return 0
     fi
 
-    if ! command -v code >/dev/null 2>&1; then
+    if [[ ! -x "$CODE_BIN" ]]; then
         warning "VS Code CLI not available, skipping extension installation"
         return 0
     fi
@@ -130,7 +134,7 @@ install_vscode_extensions() {
             continue
         fi
 
-        if code --install-extension "$extension" >/dev/null 2>&1; then
+        if "$CODE_BIN" --install-extension "$extension" >/dev/null 2>&1; then
             installed=$((installed + 1))
         else
             warning "Could not install extension: $extension"

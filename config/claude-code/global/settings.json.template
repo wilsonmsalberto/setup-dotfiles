@@ -1,5 +1,9 @@
 {
+  "env": {
+    "ENABLE_LSP_TOOL": "1"
+  },
   "permissions": {
+    "defaultMode": "auto",
     "allow": [
       "Read",
       "Glob",
@@ -40,12 +44,10 @@
       "Bash(node -e:*)",
       "Bash(node --version)",
       "Bash(claude:*)",
-      "Bash(vercel:*)",
       "Bash(gh:*)",
       "Bash(python3:*)",
       "Bash(test:*)",
       "Bash(sort:*)",
-      "Bash(gh auth status:*)",
       "Bash(sysctl:*)",
       "Bash(system_profiler:*)",
       "Bash(vm_stat:*)",
@@ -62,64 +64,37 @@
       "Bash(diff:*)",
       "mcp__context7__*",
       "mcp__firecrawl-mcp__*",
-      "mcp__plugin_firebase_firebase__firebase_login",
       "Read(//{{HOME}}/Screenshots/**)",
       "Read(//{{HOME}}/.claude/**)",
-      "Read(//{{HOME}}/Work/**)",
       "Read(//{{HOME}}/Library/**)",
-      "Read(//{{HOME}}/Playground/**)",
-      "mcp__chrome-devtools__list_pages",
-      "mcp__chrome-devtools__navigate_page",
-      "mcp__chrome-devtools__take_screenshot",
-      "mcp__chrome-devtools__take_snapshot",
-      "mcp__chrome-devtools__click",
-      "mcp__chrome-devtools__evaluate_script",
-      "mcp__chrome-devtools__list_network_requests",
-      "mcp__plugin_figma_figma__get_design_context",
-      "mcp__plugin_figma_figma__get_metadata",
-      "mcp__plugin_figma_figma__get_screenshot",
-      "mcp__plugin_figma_figma__get_variable_defs",
-      "mcp__plugin_figma_figma__get_code_connect_suggestions",
-      "mcp__plugin_figma_figma__get_code_connect_map",
-      "mcp__plugin_figma_figma__get_figjam",
-      "mcp__plugin_figma_figma__whoami",
-      "Bash(2)",
-      "Bash(find . -type f \\\\\\(-name *.md -path ./.claude/* \\\\\\))",
-      "Bash(find {{HOME}}/Work/graphql/src/domain/saved-searches -type f \\\\\\(-name *.ts -o -name *.tsx -o -name *.json \\\\\\))",
-      "Bash(find {{HOME}}/Work/optimus-web/packages/saved-searches -type f \\\\\\(-name *.ts -o -name *.tsx -o -name *.graphql -o -name *.js \\\\\\))",
-      "Bash(find {{HOME}}/Work/optimus-web/packages/professionals -path *saved-search* -type f \\\\\\(-name *.ts -o -name *.tsx \\\\\\))"
+      "Read(//{{HOME}}/Playground/**)"
     ],
     "deny": [
-      "Bash(sudo:*)",
-      "Bash(su:*)",
-      "Bash(shutdown:*)",
-      "Bash(reboot:*)",
-      "Bash(rm -rf /:*)",
-      "Bash(rm -rf /*:*)",
-      "Bash(dd:*)",
-      "Bash(mkfs:*)",
-      "Bash(git commit:*)",
-      "Bash(git push:*)",
-      "Bash(git push --force:*)",
-      "Bash(git rebase:*)",
-      "Bash(git merge:*)",
-      "Bash(git reset:*)",
-      "Bash(git clean:*)",
-      "Bash(git add:*)",
-      "Bash(git stash:*)",
-      "Bash(docker rm:*)",
-      "Bash(docker rmi:*)",
-      "Bash(docker system prune:*)",
-      "Write(/etc/*)",
-      "Write(/sys/*)",
-      "Write(/proc/*)",
-      "Write(~/.ssh/*)",
-      "Write(~/.gnupg/*)",
-      "mcp__plugin_figma_figma__send_code_connect_mappings",
-      "mcp__plugin_figma_figma__add_code_connect_map",
-      "mcp__plugin_figma_figma__create_design_system_rules",
-      "mcp__plugin_figma_figma__generate_figma_design",
-      "mcp__plugin_figma_figma__generate_diagram"
+      "Bash(sudo *)",
+      "Bash(su *)",
+      "Bash(shutdown *)",
+      "Bash(reboot *)",
+      "Bash(rm -rf / *)",
+      "Bash(rm -rf /* *)",
+      "Bash(dd *)",
+      "Bash(mkfs *)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git push --force *)",
+      "Bash(git rebase *)",
+      "Bash(git merge *)",
+      "Bash(git reset *)",
+      "Bash(git clean *)",
+      "Bash(git add *)",
+      "Bash(git stash *)",
+      "Bash(docker rm *)",
+      "Bash(docker rmi *)",
+      "Bash(docker system prune *)",
+      "Edit(/etc/*)",
+      "Edit(/sys/*)",
+      "Edit(/proc/*)",
+      "Edit(~/.ssh/*)",
+      "Edit(~/.gnupg/*)"
     ],
     "ask": [
       "Bash(rm:*)",
@@ -141,12 +116,8 @@
       "Write(~/.profile)"
     ],
     "additionalDirectories": [
-      "{{HOME}}/.claude/plans",
-      "{{HOME}}/.claude/skills",
       "/tmp",
-      "{{HOME}}/Work/graphql/src/domain/leads-from-favs",
-      "{{HOME}}/.claude",
-      "{{HOME}}/Work/.claude"
+      "{{HOME}}/.claude"
     ]
   },
   "hooks": {
@@ -164,13 +135,15 @@
             "async": true
           }
         ]
-      },
+      }
+    ],
+    "UserPromptSubmit": [
       {
-        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "node ~/.claude/hooks/use-dedicated-tools.js"
+            "command": "~/.claude/hooks/simple-english-reminder.sh",
+            "timeout": 5
           }
         ]
       }
@@ -211,9 +184,8 @@
   "enabledPlugins": {
     "typescript-lsp@claude-plugins-official": true,
     "pr-review-toolkit@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true,
-    "ui-design@claude-code-workflows": true,
-    "figma@claude-plugins-official": true
-  },
-  "effortLevel": "high"
+    "figma@claude-plugins-official": true,
+    "miro@claude-plugins-official": true,
+    "ralph-loop@claude-plugins-official": true
+  }
 }

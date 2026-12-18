@@ -4,7 +4,8 @@
 #
 # Sets up:
 # - GitHub CLI config
-# - Espanso text expander config
+#
+# Espanso has no config here: its match files hold personal data.
 #
 
 set -e
@@ -78,26 +79,6 @@ setup_gh_config() {
     success "GitHub CLI configuration set up"
 }
 
-setup_espanso_config() {
-    info "Setting up Espanso configuration..."
-
-    if [[ ! -d "$CONFIG_DIR/espanso" ]]; then
-        warning "Espanso config directory not found: $CONFIG_DIR/espanso/"
-        return 0
-    fi
-
-    # Symlink each config file from the espanso config directory
-    for config_file in "$CONFIG_DIR/espanso"/*; do
-        [[ ! -e "$config_file" ]] && continue
-
-        local filename
-        filename=$(basename "$config_file")
-        create_symlink "$config_file" "$HOME/.config/espanso/$filename"
-    done
-
-    success "Espanso configuration set up"
-}
-
 # =============================================================================
 # Main
 # =============================================================================
@@ -115,7 +96,6 @@ main() {
 
     # Setup steps
     setup_gh_config
-    setup_espanso_config
 
     echo ""
     success "Extra application configuration complete!"

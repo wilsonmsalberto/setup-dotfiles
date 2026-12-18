@@ -590,7 +590,8 @@
         "Alpha Component": 1.0,
         "Green Component": 0.09803921729326248
       },
-      "Dynamic Profile Parent Name": "Default"
+      "Dynamic Profile Parent Name": "Default",
+      "Rewritable": true
     }
   ]
 }

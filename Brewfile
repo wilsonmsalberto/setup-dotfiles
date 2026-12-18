@@ -18,6 +18,9 @@ brew "git"                    # Distributed version control system
 brew "gh"                     # GitHub CLI
 brew "glab"                   # GitLab CLI
 
+# Shell
+brew "zsh"                    # scripts/shell.sh makes this zsh the login shell
+
 # Modern shell utilities
 brew "eza"                    # Modern replacement for ls
 brew "bat"                    # Cat clone with syntax highlighting
@@ -30,6 +33,7 @@ brew "tealdeer"               # Simplified man pages (tldr)
 
 # Git enhancement
 brew "git-delta"              # Syntax-highlighting pager for git/diff
+brew "gnupg"                  # GPG for signed commits and encryption
 
 # Node.js
 brew "fnm"                    # Fast Node Manager

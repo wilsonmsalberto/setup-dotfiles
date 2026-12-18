@@ -42,6 +42,31 @@ VS Code is the editor. Claude Code is the only AI tool in the editor.
 The settings disable the built-in AI features of VS Code (`chat.disableAIFeatures`).
 The `Brewfile` holds the list of extensions as `vscode "publisher.name"` lines.
 
+### Claude Code
+
+The repository holds the global tier of the Claude Code configuration.
+The tier has `CLAUDE.md`, hooks, rules, reference files, agents and skills.
+`scripts/claude-code.sh` makes one symlink in `~/.claude/` for each of these items.
+The configuration tells Claude Code to write in Simple English (ASD-STE100).
+
+The script does not replace these files, because they belong to one computer:
+
+- `~/.claude/settings.json`: if the file does not exist, the script creates it from a template.
+- `~/.claude/personal-tools.md`: `CLAUDE.md` imports this file. Put the notes about one computer in it.
+
+Install Claude Code with the native installer. This installer keeps Claude Code up to date.
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+Two skills come from the `skills` tool, not from this repository:
+
+```bash
+npx skills add vercel-labs/skills --skill find-skills -g -a claude-code -y
+npx skills add firecrawl/cli --skill firecrawl -g -a claude-code -y
+```
+
 ### Optional Apps (interactive installation)
 
 `./scripts/apps.sh` shows each category and asks before it installs an app.
@@ -193,7 +218,7 @@ setup-dotfiles/
 │   ├── iterm2.sh                # iTerm2 profile
 │   ├── vscode.sh                # VS Code settings and extensions
 │   ├── claude-code.sh           # Claude Code configuration
-│   ├── extras.sh                # GitHub CLI and Espanso configuration
+│   ├── extras.sh                # GitHub CLI configuration
 │   └── apps.sh                  # Optional apps
 └── config/
     ├── zshrc                    # Zsh configuration
@@ -204,9 +229,8 @@ setup-dotfiles/
     ├── gitignore_global         # Global gitignore
     ├── editorconfig             # Editor settings
     ├── vscode/                  # VS Code settings and keybindings
-    ├── claude-code/             # Claude Code configuration (global, work, playground)
+    ├── claude-code/             # Claude Code configuration (global and playground tiers)
     ├── iterm2/                  # iTerm2 dynamic profile
-    ├── espanso/                 # Espanso text expansions
     └── gh/                      # GitHub CLI configuration
 ```
 
@@ -218,7 +242,7 @@ The setup wizard (`./setup.sh`) will prompt you for:
 
 - Git user name
 - Git email (personal)
-- Git email (work)
+- Git email (work, optional)
 
 It creates a `.env` file with your settings. You can also run it with defaults:
 
@@ -234,9 +258,13 @@ The `.env` file supports these variables:
 # Git Configuration
 GIT_USER_NAME="Wilson Alberto"
 GIT_USER_EMAIL="wilsonalberto@gmail.com"
-GIT_WORK_EMAIL="wilson.alberto@olx.com"
+GIT_WORK_EMAIL=""
 GIT_HOME_EMAIL="wilsonalberto@gmail.com"
 ```
+
+`scripts/git.sh` writes the name and the emails to `~/.gitconfig.local`.
+This repository does not track that file, and `config/gitconfig` includes it.
+`git workuser` reads the work email from the key `user.workEmail` of that file.
 
 ### Adding Homebrew Packages
 
@@ -316,7 +344,7 @@ git co branch   # checkout
 git go branch   # checkout or create branch
 git amend       # amend last commit
 git upd         # pull all and prune merged branches
-git workuser    # switch to work email
+git workuser    # switch to the work email (user.workEmail)
 git homeuser    # switch to home email
 ```
 
@@ -411,6 +439,8 @@ cd ~/.dotfiles
 
 If `update.sh` finds a file that is not a symlink, it copies the file to `~/.dotfiles_backup/<date>/`.
 Then it makes the symlink.
+Each run of `update.sh` also applies the Claude Code symlinks.
+For a folder in `~/.claude/` that is not a symlink, the script moves the folder to the backup.
 
 Or manually:
 
@@ -450,6 +480,16 @@ When you add a tool, an app or an extension on one computer:
 `brew bundle` adopts an app that you installed by hand, if its version is the same as the Homebrew version.
 If the versions are different, update the app first.
 
+### Settings That the Repository Does Not Hold
+
+These settings hold personal data or belong to one computer. Copy them by hand.
+
+- **Bartender, Raycast, Rectangle**: export the settings on one computer. Import the file on the other computer.
+- **Espanso**: copy `match/base.yml` from `~/Library/Application Support/espanso/`.
+- **Secrets**: put them in `~/.zshrc.local` on each computer.
+- **Git name and emails**: `scripts/git.sh` writes them to `~/.gitconfig.local`.
+- **Claude Code**: `~/.claude/settings.json`, `~/.claude/personal-tools.md`, the MCP servers and their keys.
+
 ## Uninstalling
 
 To revert changes:
@@ -462,6 +502,18 @@ This will:
 - Restore backed-up files
 - Remove symlinks
 - Keep Homebrew packages (uninstall manually if needed)
+- Keep the folders `~/Screenshots`, `~/Developer` and `~/Work`
+
+## Third-Party Skills
+
+`config/claude-code/global/skills/` holds copies of skills from other authors.
+Some copies have local changes. Each folder holds the MIT license of its source.
+
+| Skill | Source |
+| --- | --- |
+| `ponytail` | [dietrichgebert/ponytail](https://github.com/dietrichgebert/ponytail) |
+| `simple-english` | [AminBlg/SimpleEnglish](https://github.com/AminBlg/SimpleEnglish) |
+| `systematic-debugging`, `writing-skills` | [obra/superpowers](https://github.com/obra/superpowers) |
 
 ## Credits
 
