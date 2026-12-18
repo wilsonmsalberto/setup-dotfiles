@@ -99,9 +99,11 @@
 	co = checkout
 
 	# Clean
-	rmerged = "!git branch --merged | grep  -v '\\*\\|main\\|develop' | xargs -n 1 git branch -d && git fetch -p && git branch -vv | awk '/: gone]/{print $1}' | xargs git branch -d"
+	# rmerged skips main, master, develop and branches that a worktree uses
+	rmerged = "!git branch --format='%(if)%(worktreepath)%(then)%(else)%(refname:short)%(end)' --merged | grep -v -x -e '' -e main -e master -e develop | xargs -n 1 git branch -d && git fetch -p && git branch --format='%(if)%(worktreepath)%(then)%(else)%(if:equals=[gone])%(upstream:track)%(then)%(refname:short)%(end)%(end)' | grep -v -x -e '' | xargs git branch -d"
 	upd = !git pull --all && git fetch --prune && git rmerged
-	fupd = !git co main && git upd
+	# fupd goes to the default branch of origin (main when origin has no HEAD)
+	fupd = "!f() { b=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) || b=origin/main; git checkout \"${b#origin/}\" && git upd; }; f"
 
 	# Status
 	tags = tag -l

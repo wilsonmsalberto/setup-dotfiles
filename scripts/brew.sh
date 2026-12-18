@@ -119,49 +119,6 @@ install_essential_cli() {
     success "Essential CLI tools installed"
 }
 
-install_terminal() {
-    info "Installing terminal emulator..."
-
-    brew_install "iterm2" "cask"
-
-    success "Terminal emulator installed"
-}
-
-install_fonts() {
-    info "Installing fonts..."
-
-    # Ensure cask-fonts tap is available
-    if [[ "$DRY_RUN" != true ]]; then
-        brew tap homebrew/cask-fonts 2>/dev/null || true
-    fi
-
-    brew_install "font-meslo-lg-nerd-font" "cask"
-
-    success "Fonts installed"
-}
-
-install_quicklook_plugins() {
-    info "Installing Quick Look plugins..."
-
-    local ql_plugins=(
-        "qlcolorcode"
-        "qlstephen"
-        "qlmarkdown"
-    )
-
-    for plugin in "${ql_plugins[@]}"; do
-        brew_install "$plugin" "cask"
-    done
-
-    # Reset Quick Look plugin cache
-    if [[ "$DRY_RUN" != true ]]; then
-        qlmanage -r &>/dev/null || true
-        qlmanage -r cache &>/dev/null || true
-    fi
-
-    success "Quick Look plugins installed"
-}
-
 install_from_brewfile() {
     info "Installing from Brewfile..."
 
@@ -215,17 +172,9 @@ main() {
             install_essential_cli
             run_fzf_install
             ;;
-        full)
-            # Full: Everything from Brewfile
+        full|interactive|*)
+            # Full and interactive: Everything from Brewfile
             install_from_brewfile
-            run_fzf_install
-            ;;
-        interactive|*)
-            # Interactive: Essential + terminal + fonts + QL plugins
-            install_essential_cli
-            install_terminal
-            install_fonts
-            install_quicklook_plugins
             run_fzf_install
             ;;
     esac

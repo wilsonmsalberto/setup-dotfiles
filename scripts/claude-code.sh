@@ -39,20 +39,25 @@ CLAUDE_CONFIG_DIR="$CONFIG_DIR/claude-code"
 # Helper Functions
 # =============================================================================
 
+# Keeps the path below $HOME: three tiers have a file named settings.json
 backup_file() {
     local file=$1
     if [[ -e "$file" ]] && [[ ! -L "$file" ]]; then
-        mkdir -p "$BACKUP_DIR"
-        local filename
-        filename=$(basename "$file")
-        cp -a "$file" "$BACKUP_DIR/$filename"
-        info "Backed up $file to $BACKUP_DIR/$filename"
+        local destination="$BACKUP_DIR/${file#"$HOME"/}"
+        mkdir -p "$(dirname "$destination")"
+        cp -a "$file" "$destination"
+        info "Backed up $file to $destination"
     fi
 }
 
 create_symlink() {
     local source=$1
     local target=$2
+
+    if [[ ! -e "$source" ]]; then
+        warning "Source not found, skipping: $source"
+        return 0
+    fi
 
     if [[ "$DRY_RUN" == true ]]; then
         info "[DRY-RUN] Would symlink $source -> $target"
@@ -77,8 +82,8 @@ check_claude_installed() {
         return 0
     else
         warning "Claude Code CLI not found"
-        info "Install with: npm install -g @anthropic-ai/claude-code"
-        info "Or visit: https://docs.anthropic.com/en/docs/claude-code"
+        info "Install with: brew install --cask claude-code"
+        info "Or visit: https://code.claude.com/docs"
         return 1
     fi
 }
@@ -119,9 +124,6 @@ setup_global_config() {
 
     # Symlink CLAUDE.md
     create_symlink "$CLAUDE_CONFIG_DIR/global/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-
-    # Symlink mcp.json -> .mcp.json (note the dot prefix in destination)
-    create_symlink "$CLAUDE_CONFIG_DIR/global/mcp.json" "$HOME/.claude/.mcp.json"
 
     # Template settings.json
     template_settings "$CLAUDE_CONFIG_DIR/global/settings.json.template" "$HOME/.claude/settings.json"

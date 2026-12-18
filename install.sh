@@ -301,9 +301,9 @@ configure_claude_code() {
     run_script "$SCRIPTS_DIR/claude-code.sh"
 }
 
-configure_cursor() {
-    info "Configuring Cursor editor..."
-    run_script "$SCRIPTS_DIR/cursor.sh"
+configure_vscode() {
+    info "Configuring VS Code..."
+    run_script "$SCRIPTS_DIR/vscode.sh"
 }
 
 configure_iterm2() {
@@ -331,7 +331,7 @@ run_interactive() {
     echo ""
 
     # Homebrew packages (always yes)
-    if ask_yes_no "Install Homebrew CLI packages?" "y"; then
+    if ask_yes_no "Install Homebrew packages from the Brewfile?" "y"; then
         install_homebrew_packages
     fi
 
@@ -365,9 +365,9 @@ run_interactive() {
         configure_claude_code
     fi
 
-    # Cursor
-    if ask_yes_no "Configure Cursor editor?" "y"; then
-        configure_cursor
+    # VS Code
+    if ask_yes_no "Configure VS Code?" "y"; then
+        configure_vscode
     fi
 
     # iTerm2
@@ -417,7 +417,7 @@ run_full() {
     setup_node
     install_optional_apps
     configure_claude_code
-    configure_cursor
+    configure_vscode
     configure_iterm2
     configure_extras
 }
@@ -463,7 +463,7 @@ print_summary() {
 
     echo "  5. Configure additional tools (if not done):"
     echo "     ./scripts/claude-code.sh    # Claude Code config"
-    echo "     ./scripts/cursor.sh         # Cursor editor"
+    echo "     ./scripts/vscode.sh         # VS Code"
     echo "     ./scripts/iterm2.sh         # iTerm2 profile"
     echo "     ./scripts/extras.sh         # GH CLI, Espanso"
     echo ""

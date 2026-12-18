@@ -44,7 +44,6 @@ SYMLINKED_FILES=(
     "$HOME/.editorconfig"
     # Claude Code (global tier)
     "$HOME/.claude/CLAUDE.md"
-    "$HOME/.claude/.mcp.json"
     "$HOME/.claude/hooks/security-check.js"
     "$HOME/.claude/hooks/console-log-detector.js"
     "$HOME/.claude/hooks/use-dedicated-tools.js"
@@ -53,9 +52,9 @@ SYMLINKED_FILES=(
     "$HOME/.claude/hooks/mcp-tool-suggester.py"
     "$HOME/.claude/rules/config-hierarchy.md"
     "$HOME/.claude/rules/web-fetching.md"
-    # Cursor
-    "$HOME/Library/Application Support/Cursor/User/settings.json"
-    "$HOME/Library/Application Support/Cursor/User/keybindings.json"
+    # VS Code
+    "$HOME/Library/Application Support/Code/User/settings.json"
+    "$HOME/Library/Application Support/Code/User/keybindings.json"
     # iTerm2
     "$HOME/Library/Application Support/iTerm2/DynamicProfiles/dotfiles-profile.json"
     # GitHub CLI
@@ -88,7 +87,7 @@ find_latest_backup() {
         echo "$latest_dir/$filename"
     else
         # Fallback: search all backup directories
-        find "$BACKUP_BASE_DIR" -name "$filename" -type f 2>/dev/null | sort -r | head -n1
+        find "$BACKUP_BASE_DIR" -path "*/$filename" -type f 2>/dev/null | sort -r | head -n1
     fi
 }
 
@@ -114,6 +113,11 @@ restore_backup() {
     local file=$1
     local filename
     filename=$(basename "$file")
+
+    # VS Code backups keep the path below $HOME (see scripts/vscode.sh)
+    if [[ "$file" == *"/Code/User/"* ]]; then
+        filename="${file#"$HOME"/}"
+    fi
 
     local backup_file
     backup_file=$(find_latest_backup "$filename")

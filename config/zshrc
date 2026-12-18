@@ -212,6 +212,7 @@ setopt AUTO_CD
 setopt AUTO_PUSHD
 setopt PUSHD_IGNORE_DUPS
 setopt PUSHD_SILENT
+setopt INTERACTIVE_COMMENTS
 
 # ===== 19. LOCAL OVERRIDES =====
 # Load local overrides if present (not tracked in git)

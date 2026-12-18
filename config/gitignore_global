@@ -150,8 +150,11 @@ service-account.json
 # AI Tools
 # =============================================================================
 
-.claude
-CLAUDE.md
+# Personal files only. A repository can commit CLAUDE.md and .claude/.
+.claude/settings.local.json
+.claude/memory/
+.claude/plans/
+CLAUDE.local.md
 .playwright-mcp
 
 # =============================================================================

@@ -416,35 +416,43 @@ test_claude_code() {
 }
 
 # =============================================================================
-# Cursor Tests
+# VS Code Tests
 # =============================================================================
 
-test_cursor() {
+test_vscode() {
     echo ""
-    info "Testing Cursor..."
+    info "Testing VS Code..."
 
-    if [[ -d "/Applications/Cursor.app" ]]; then
-        pass "Cursor is installed"
+    if [[ -d "/Applications/Visual Studio Code.app" ]]; then
+        pass "VS Code is installed"
     else
-        warn "Cursor is NOT installed"
+        warn "VS Code is NOT installed"
         return 0
     fi
 
-    local cursor_user_dir="$HOME/Library/Application Support/Cursor/User"
-    test_file "$cursor_user_dir/settings.json" "Cursor settings"
-    test_file "$cursor_user_dir/keybindings.json" "Cursor keybindings"
+    local vscode_user_dir="$HOME/Library/Application Support/Code/User"
+    test_symlink "$vscode_user_dir/settings.json" "$SCRIPT_DIR/config/vscode/settings.json" "VS Code settings"
+    test_symlink "$vscode_user_dir/keybindings.json" "$SCRIPT_DIR/config/vscode/keybindings.json" "VS Code keybindings"
 
-    # Count extensions
-    if command -v cursor &>/dev/null; then
-        local ext_count
-        ext_count=$(cursor --list-extensions 2>/dev/null | wc -l | tr -d ' ')
-        if [[ "$ext_count" -gt 0 ]]; then
-            pass "Cursor has $ext_count extension(s) installed"
-        else
-            warn "No Cursor extensions found"
+    if ! command -v code &>/dev/null; then
+        warn "VS Code CLI not in PATH (install Shell Command from Command Palette)"
+        return 0
+    fi
+
+    # Compare the installed extensions with the Brewfile list
+    local installed
+    installed=$(code --list-extensions 2>/dev/null | tr '[:upper:]' '[:lower:]')
+    local missing=0
+    local extension
+    while IFS= read -r extension; do
+        if ! grep -qx "$extension" <<< "$installed"; then
+            warn "VS Code extension is NOT installed: $extension"
+            missing=$((missing + 1))
         fi
-    else
-        warn "Cursor CLI not in PATH (install Shell Command from Command Palette)"
+    done < <(sed -n 's/^vscode "\([^"]*\)".*/\1/p' "$SCRIPT_DIR/Brewfile")
+
+    if [[ $missing -eq 0 ]]; then
+        pass "All VS Code extensions from the Brewfile are installed"
     fi
 }
 
@@ -544,7 +552,7 @@ run_tests() {
     test_directories
     test_applications
     test_claude_code
-    test_cursor
+    test_vscode
     test_iterm2_config
     test_env_file
     test_security

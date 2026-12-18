@@ -3,7 +3,7 @@
 # Optional GUI applications installation script
 #
 # Interactive script for installing optional GUI applications.
-# Note: Apps you already have installed are marked and won't be reinstalled.
+# The core applications are in the Brewfile, not here.
 #
 
 set -e
@@ -30,57 +30,62 @@ INSTALL_MODE="${INSTALL_MODE:-interactive}"
 
 # =============================================================================
 # Application Categories
-# Note: Only apps NOT already installed on your machine
+# Format: "cask|description" (plain arrays: macOS ships bash 3.2)
 # =============================================================================
 
-declare -A MENU_BAR_UTILITIES=(
-    ["caffeine"]="Prevent Mac from sleeping"
-    ["notunes"]="Prevent iTunes/Music from opening"
+DEV_TOOLS=(
+    "docker-desktop|Containerization platform"
+    "bruno|API client"
+    "postman|API development platform"
+    "tableplus|Database GUI client"
+    "android-studio|Android IDE and emulator"
 )
 
-declare -A DEV_TOOLS=(
-    ["postman"]="API development platform"
-    ["tableplus"]="Database GUI client"
+BROWSERS=(
+    "google-chrome|Google Chrome browser"
+    "firefox|Mozilla Firefox browser"
 )
 
-declare -A BROWSERS=(
-    ["arc"]="Arc browser"
+COMMUNICATION=(
+    "slack|Team communication"
+    "zoom|Video meetings"
+    "discord|Voice and text chat"
 )
 
-declare -A COMMUNICATION=(
-    ["discord"]="Voice and text chat"
+PRODUCTIVITY=(
+    "1password|Password manager"
+    "claude|Claude desktop app"
+    "figma|Design tool"
+    "framer|Website builder"
+    "notion|Notes and docs"
+    "obsidian|Markdown knowledge base"
+    "anytype|Local-first notes"
 )
 
-declare -A PRODUCTIVITY=(
-    ["notion"]="Notes and docs"
-    ["obsidian"]="Markdown knowledge base"
+MEDIA=(
+    "vlc|Media player"
+    "spotify|Music streaming"
 )
 
-declare -A MEDIA=(
-    ["vlc"]="Media player"
+UTILITIES=(
+    "the-unarchiver|Archive extractor"
+    "swiftbar|Menu bar scripts"
+    "proton-drive|Encrypted cloud storage"
+    "logi-options+|Logitech device settings"
+)
+
+CATEGORIES=(
+    "Development Tools|DEV_TOOLS"
+    "Browsers|BROWSERS"
+    "Communication|COMMUNICATION"
+    "Productivity|PRODUCTIVITY"
+    "Media|MEDIA"
+    "Utilities|UTILITIES"
 )
 
 # =============================================================================
 # Helper Functions
 # =============================================================================
-
-retry() {
-    local n=1
-    local max=3
-    local delay=5
-    while true; do
-        "$@" && break || {
-            if [[ $n -lt $max ]]; then
-                ((n++))
-                warning "Command failed. Attempt $n/$max in ${delay}s..."
-                sleep $delay
-            else
-                error "Command failed after $n attempts."
-                return 1
-            fi
-        }
-    done
-}
 
 is_installed() {
     local cask=$1
@@ -102,129 +107,75 @@ install_cask() {
     fi
 
     info "Installing $cask ($description)..."
-    retry brew install --cask "$cask"
-    success "$cask installed"
+    if brew install --cask "$cask"; then
+        success "$cask installed"
+    else
+        warning "$cask was not installed. If the app exists already, Homebrew does not replace it."
+    fi
+}
+
+# Prints the entries of the array with the given name, one per line
+category_entries() {
+    local array_name=$1
+    eval "printf '%s\n' \"\${${array_name}[@]}\""
 }
 
 # =============================================================================
 # Category Installation Functions
 # =============================================================================
 
+install_all_in_category() {
+    local array_name=$1
+    local entry
+
+    while IFS= read -r entry; do
+        install_cask "${entry%%|*}" "${entry#*|}"
+    done < <(category_entries "$array_name")
+}
+
 install_category() {
     local category_name=$1
-    shift
-    local -n apps=$1
-
-    if [[ ${#apps[@]} -eq 0 ]]; then
-        return 0
-    fi
+    local array_name=$2
+    local entry
+    local cask
+    local answer
 
     echo ""
     info "$category_name:"
     echo ""
 
-    local casks=("${!apps[@]}")
-
-    for cask in "${casks[@]}"; do
-        local description="${apps[$cask]}"
-        local status="[ ]"
-
+    while IFS= read -r entry; do
+        cask="${entry%%|*}"
         if is_installed "$cask"; then
-            status="[x]"
+            echo "  [x] $cask - ${entry#*|}"
+        else
+            echo "  [ ] $cask - ${entry#*|}"
         fi
-
-        echo "  $status $cask - $description"
-    done
+    done < <(category_entries "$array_name")
 
     echo ""
     read -r -p "Install all $category_name apps? [y/N/select] " answer
 
     case $answer in
         [Yy]|[Yy][Ee][Ss])
-            for cask in "${casks[@]}"; do
-                install_cask "$cask" "${apps[$cask]}"
-            done
+            install_all_in_category "$array_name"
             ;;
         [Ss]|[Ss][Ee][Ll][Ee][Cc][Tt])
-            for cask in "${casks[@]}"; do
+            # File descriptor 3 keeps stdin free for the questions
+            while IFS= read -r entry <&3; do
+                cask="${entry%%|*}"
                 if ! is_installed "$cask"; then
-                    read -r -p "  Install $cask? [y/N] " select_answer
-                    if [[ "$select_answer" =~ ^[Yy] ]]; then
-                        install_cask "$cask" "${apps[$cask]}"
+                    read -r -p "  Install $cask? [y/N] " answer
+                    if [[ "$answer" =~ ^[Yy] ]]; then
+                        install_cask "$cask" "${entry#*|}"
                     fi
                 fi
-            done
+            done 3< <(category_entries "$array_name")
             ;;
         *)
             info "Skipping $category_name"
             ;;
     esac
-}
-
-# =============================================================================
-# Interactive Mode
-# =============================================================================
-
-run_interactive() {
-    echo ""
-    echo "=============================================="
-    echo "  Optional Applications Installer"
-    echo "=============================================="
-    echo ""
-    echo "Apps you already have installed are marked [x]"
-    echo ""
-    echo "Options:"
-    echo "  y/yes    - Install all apps in category"
-    echo "  n/no     - Skip category"
-    echo "  s/select - Choose specific apps"
-    echo ""
-
-    install_category "Menu Bar Utilities" MENU_BAR_UTILITIES
-    install_category "Development Tools" DEV_TOOLS
-    install_category "Browsers" BROWSERS
-    install_category "Communication" COMMUNICATION
-    install_category "Productivity" PRODUCTIVITY
-    install_category "Media" MEDIA
-}
-
-# =============================================================================
-# Show Already Installed Apps
-# =============================================================================
-
-show_installed_apps() {
-    echo ""
-    info "Apps already installed on your machine:"
-    echo ""
-    echo "  Code Editors:"
-    echo "    [x] Visual Studio Code"
-    echo "    [x] Cursor"
-    echo ""
-    echo "  Development:"
-    echo "    [x] Docker"
-    echo "    [x] iTerm2"
-    echo ""
-    echo "  Window Management:"
-    echo "    [x] Rectangle"
-    echo ""
-    echo "  Productivity:"
-    echo "    [x] Raycast"
-    echo "    [x] 1Password"
-    echo ""
-    echo "  Browsers:"
-    echo "    [x] Google Chrome"
-    echo "    [x] Firefox"
-    echo ""
-    echo "  Communication:"
-    echo "    [x] Slack"
-    echo "    [x] Zoom"
-    echo ""
-    echo "  Media:"
-    echo "    [x] Spotify"
-    echo ""
-    echo "  Other:"
-    echo "    [x] Figma"
-    echo "    [x] Miro"
-    echo ""
 }
 
 # =============================================================================
@@ -236,20 +187,17 @@ main() {
     info "Optional Applications Installer"
     echo ""
 
-    # Check for Homebrew
     if ! command -v brew &>/dev/null; then
         error "Homebrew is not installed. Please run bootstrap.sh first."
         exit 1
     fi
 
+    local category
+
     case "$INSTALL_MODE" in
         full)
-            # In full mode, install all categories
-            for category in MENU_BAR_UTILITIES DEV_TOOLS BROWSERS COMMUNICATION PRODUCTIVITY MEDIA; do
-                local -n apps=$category
-                for cask in "${!apps[@]}"; do
-                    install_cask "$cask" "${apps[$cask]}"
-                done
+            for category in "${CATEGORIES[@]}"; do
+                install_all_in_category "${category#*|}"
             done
             ;;
         minimal)
@@ -257,33 +205,16 @@ main() {
             exit 0
             ;;
         *)
-            # Interactive mode
-            echo "=============================================="
-            echo "  Quick Install Options"
-            echo "=============================================="
+            echo "Apps that Homebrew installed are marked [x]"
             echo ""
-            echo "  1) Show what's already installed"
-            echo "  2) Browse and install new apps"
-            echo "  3) Exit"
-            echo ""
-            read -r -p "Select option [1-3]: " quick_choice
+            echo "Options:"
+            echo "  y/yes    - Install all apps in category"
+            echo "  n/no     - Skip category"
+            echo "  s/select - Choose specific apps"
 
-            case $quick_choice in
-                1)
-                    show_installed_apps
-                    echo ""
-                    read -r -p "Browse additional apps to install? [y/N] " browse
-                    if [[ "$browse" =~ ^[Yy] ]]; then
-                        run_interactive
-                    fi
-                    ;;
-                2) run_interactive ;;
-                3)
-                    info "Exiting"
-                    exit 0
-                    ;;
-                *) run_interactive ;;
-            esac
+            for category in "${CATEGORIES[@]}"; do
+                install_category "${category%%|*}" "${category#*|}"
+            done
             ;;
     esac
 

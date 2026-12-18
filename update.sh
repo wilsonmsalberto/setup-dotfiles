@@ -23,7 +23,33 @@ error() { echo -e "\033[1;31m[ERROR]\033[0m $1"; }
 # =============================================================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKUP_DIR="$HOME/.dotfiles_backup/$(date +%Y%m%d_%H%M%S)"
 cd "$SCRIPT_DIR"
+
+# =============================================================================
+# Helper Functions
+# =============================================================================
+
+link() {
+    local source=$1
+    local target=$2
+
+    [[ -e "$source" ]] || return 0
+    [[ -d "$(dirname "$target")" ]] || return 0
+
+    if [[ -L "$target" ]] && [[ "$(readlink "$target")" == "$source" ]]; then
+        return 0
+    fi
+
+    if [[ -e "$target" ]] && [[ ! -L "$target" ]]; then
+        local backup="$BACKUP_DIR/${target#"$HOME"/}"
+        mkdir -p "$(dirname "$backup")"
+        cp -a "$target" "$backup"
+        warning "Replaced a file that was not a symlink. Backup: $backup"
+    fi
+
+    ln -sf "$source" "$target"
+}
 
 # =============================================================================
 # Update Functions
@@ -105,47 +131,33 @@ reapply_symlinks() {
     local config_dir="$SCRIPT_DIR/config"
 
     # Shell & Git symlinks
-    ln -sf "$config_dir/zshrc" "$HOME/.zshrc"
-    ln -sf "$config_dir/zprofile" "$HOME/.zprofile"
-    ln -sf "$config_dir/zsh-functions" "$HOME/.zsh-functions"
-    ln -sf "$config_dir/p10k.zsh" "$HOME/.p10k.zsh"
-    ln -sf "$config_dir/gitconfig" "$HOME/.gitconfig"
-    ln -sf "$config_dir/gitignore_global" "$HOME/.gitignore_global"
-    ln -sf "$config_dir/editorconfig" "$HOME/.editorconfig"
+    link "$config_dir/zshrc" "$HOME/.zshrc"
+    link "$config_dir/zprofile" "$HOME/.zprofile"
+    link "$config_dir/zsh-functions" "$HOME/.zsh-functions"
+    link "$config_dir/p10k.zsh" "$HOME/.p10k.zsh"
+    link "$config_dir/gitconfig" "$HOME/.gitconfig"
+    link "$config_dir/gitignore_global" "$HOME/.gitignore_global"
+    link "$config_dir/editorconfig" "$HOME/.editorconfig"
 
     # Claude Code symlinks (global tier)
-    if [[ -d "$config_dir/claude-code/global" ]]; then
-        ln -sf "$config_dir/claude-code/global/CLAUDE.md" "$HOME/.claude/CLAUDE.md" 2>/dev/null || true
-        ln -sf "$config_dir/claude-code/global/mcp.json" "$HOME/.claude/.mcp.json" 2>/dev/null || true
-        for hook in "$config_dir/claude-code/global/hooks/"*; do
-            [[ -f "$hook" ]] && ln -sf "$hook" "$HOME/.claude/hooks/$(basename "$hook")" 2>/dev/null || true
-        done
-        for rule in "$config_dir/claude-code/global/rules/"*; do
-            [[ -f "$rule" ]] && ln -sf "$rule" "$HOME/.claude/rules/$(basename "$rule")" 2>/dev/null || true
-        done
-    fi
+    link "$config_dir/claude-code/global/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+    for hook in "$config_dir/claude-code/global/hooks/"*; do
+        link "$hook" "$HOME/.claude/hooks/$(basename "$hook")"
+    done
+    for rule in "$config_dir/claude-code/global/rules/"*; do
+        link "$rule" "$HOME/.claude/rules/$(basename "$rule")"
+    done
 
-    # Cursor symlinks
-    if [[ -d "$config_dir/cursor" ]]; then
-        local cursor_user_dir="$HOME/Library/Application Support/Cursor/User"
-        if [[ -d "$cursor_user_dir" ]]; then
-            ln -sf "$config_dir/cursor/settings.json" "$cursor_user_dir/settings.json" 2>/dev/null || true
-            ln -sf "$config_dir/cursor/keybindings.json" "$cursor_user_dir/keybindings.json" 2>/dev/null || true
-        fi
-    fi
+    # VS Code symlinks
+    local vscode_user_dir="$HOME/Library/Application Support/Code/User"
+    link "$config_dir/vscode/settings.json" "$vscode_user_dir/settings.json"
+    link "$config_dir/vscode/keybindings.json" "$vscode_user_dir/keybindings.json"
 
     # iTerm2 symlink
-    if [[ -f "$config_dir/iterm2/profile.json" ]]; then
-        local dyn_dir="$HOME/Library/Application Support/iTerm2/DynamicProfiles"
-        if [[ -d "$dyn_dir" ]]; then
-            ln -sf "$config_dir/iterm2/profile.json" "$dyn_dir/dotfiles-profile.json" 2>/dev/null || true
-        fi
-    fi
+    link "$config_dir/iterm2/profile.json" "$HOME/Library/Application Support/iTerm2/DynamicProfiles/dotfiles-profile.json"
 
     # GH CLI symlink
-    if [[ -f "$config_dir/gh/config.yml" ]]; then
-        ln -sf "$config_dir/gh/config.yml" "$HOME/.config/gh/config.yml" 2>/dev/null || true
-    fi
+    link "$config_dir/gh/config.yml" "$HOME/.config/gh/config.yml"
 
     success "Symlinks updated"
 }
@@ -161,19 +173,18 @@ update_claude_code() {
     success "Claude Code updated"
 }
 
-update_cursor() {
-    info "Updating Cursor extensions..."
+update_vscode() {
+    info "Updating VS Code settings and extensions..."
 
-    if command -v cursor &>/dev/null; then
-        # Export current extensions
-        if [[ -f "$SCRIPT_DIR/scripts/cursor.sh" ]]; then
-            bash "$SCRIPT_DIR/scripts/cursor.sh"
+    if command -v code &>/dev/null; then
+        if [[ -f "$SCRIPT_DIR/scripts/vscode.sh" ]]; then
+            bash "$SCRIPT_DIR/scripts/vscode.sh"
         fi
     else
-        warning "Cursor CLI not found, skipping"
+        warning "VS Code CLI not found, skipping"
     fi
 
-    success "Cursor updated"
+    success "VS Code updated"
 }
 
 # =============================================================================
@@ -194,7 +205,7 @@ main() {
     local update_plugins=false
     local update_node_flag=false
     local update_claude_flag=false
-    local update_cursor_flag=false
+    local update_vscode_flag=false
 
     while [[ $# -gt 0 ]]; do
         case $1 in
@@ -218,8 +229,8 @@ main() {
                 update_claude_flag=true
                 shift
                 ;;
-            --cursor)
-                update_cursor_flag=true
+            --vscode)
+                update_vscode_flag=true
                 shift
                 ;;
             --no-pull)
@@ -235,7 +246,7 @@ main() {
                 echo "  --plugins   Update zsh-snap plugins"
                 echo "  --node      Update Node.js to latest LTS"
                 echo "  --claude    Update Claude Code config + plugins"
-                echo "  --cursor    Update Cursor settings + extensions"
+                echo "  --vscode    Update VS Code settings + extensions"
                 echo "  --no-pull   Skip git pull"
                 echo "  --help      Show this help"
                 exit 0
@@ -253,7 +264,7 @@ main() {
         update_plugins=true
         update_node_flag=true
         update_claude_flag=true
-        update_cursor_flag=true
+        update_vscode_flag=true
     fi
 
     # Run updates
@@ -285,8 +296,8 @@ main() {
         echo ""
     fi
 
-    if [[ "$update_cursor_flag" == true ]]; then
-        update_cursor
+    if [[ "$update_vscode_flag" == true ]]; then
+        update_vscode
         echo ""
     fi
 

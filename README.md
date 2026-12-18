@@ -15,13 +15,13 @@ Then follow the on-screen instructions.
 ## What's Included
 
 ### CLI Tools
-- **git** - Version control
+- **git**, **gh**, **glab** - Version control, GitHub CLI and GitLab CLI
 - **nano** - Text editor
-- **git-delta** - Beautiful git diffs with syntax highlighting
-- **eza** - Modern replacement for `ls`
+- **git-delta** - Git diffs with syntax highlighting
+- **eza**, **bat**, **ripgrep**, **fd** - Replacements for `ls`, `cat`, `grep` and `find`
 - **zoxide** - Smarter `cd` command
 - **fzf** - Fuzzy finder
-- **fnm** - Fast Node Manager
+- **fnm**, **pnpm**, **uv** - Node.js versions, Node.js packages and Python packages
 
 ### Shell
 - **Zsh** with Powerlevel10k theme
@@ -32,21 +32,34 @@ Then follow the on-screen instructions.
 ### Applications
 - **iTerm2** - Terminal emulator
 - **MesloLGS NF** - Nerd Font for terminal
-- Quick Look plugins (qlcolorcode, qlstephen, qlmarkdown, webpquicklook)
+- **Visual Studio Code** - Editor, with settings, keybindings and extensions
+- **Bartender 7**, **Raycast**, **Rectangle**, **Espanso**, **MeetingBar**, **Caffeine**, **noTunes** - Menu bar and productivity utilities
+- Quick Look extensions (QLMarkdown, Syntax Highlight)
+
+### Editor
+
+VS Code is the editor. Claude Code is the only AI tool in the editor.
+The settings disable the built-in AI features of VS Code (`chat.disableAIFeatures`).
+The `Brewfile` holds the list of extensions as `vscode "publisher.name"` lines.
 
 ### Optional Apps (interactive installation)
 
-- Postman, TablePlus
-- Arc browser
-- Notion, Obsidian
-- VLC, Discord
-- Menu bar utilities (Caffeine, noTunes)
+`./scripts/apps.sh` shows each category and asks before it installs an app.
+
+- Development: Docker Desktop, Bruno, Postman, TablePlus, Android Studio
+- Browsers: Google Chrome, Firefox
+- Communication: Slack, Zoom, Discord
+- Productivity: 1Password, Claude, Figma, Framer, Notion, Obsidian, Anytype
+- Media: VLC, Spotify
+- Utilities: The Unarchiver, SwiftBar, Proton Drive, Logi Options+
 
 ## Prerequisites
 
-- macOS Sonoma 14.0+ (Apple Silicon recommended)
-- Admin access for initial setup
+- macOS 26 or later (Apple Silicon recommended). The two computers of the author run macOS 27.
+- Admin access for the initial installation
 - Internet connection
+
+Bartender 7 needs macOS 26 or later. On an older macOS, remove the `bartender` line from the `Brewfile`.
 
 ## Installation
 
@@ -82,13 +95,13 @@ cd ~/.dotfiles
 ### Installation Modes
 
 ```bash
-# Interactive mode (default) - prompts for each category
+# Interactive mode (default) - asks before each category, installs the Brewfile
 ./install.sh
 
-# Minimal mode - essential CLI tools only
+# Minimal mode - a short list of CLI tools, not the Brewfile
 ./install.sh --minimal
 
-# Full mode - everything including optional apps
+# Full mode - the Brewfile and all optional apps, with no questions
 ./install.sh --full
 
 # Preview changes without applying
@@ -97,6 +110,9 @@ cd ~/.dotfiles
 # Verbose output for debugging
 ./install.sh --verbose
 ```
+
+The scripts replace your dotfiles with symlinks to this repository.
+Each script copies the old file to `~/.dotfiles_backup/<date>/` before it makes the symlink.
 
 ## Post-Installation
 
@@ -128,8 +144,21 @@ These cannot be automated and require manual intervention:
 
 5. **Sign into Services** (as needed)
    - App Store
-   - VS Code / Cursor Settings Sync
-   - 1Password, Slack, etc.
+   - Claude Code: open the Claude panel in VS Code and sign in
+   - 1Password, Slack and the other apps
+
+6. **Add Your Secrets**
+
+   Put API keys and tokens in `~/.zshrc.local`. This repository does not track that file.
+   ```bash
+   # ~/.zshrc.local
+   export SOME_API_KEY="value"
+   ```
+   CAUTION: Do not put a secret in `config/zshrc`. This repository is public.
+
+7. **Copy the Bartender Layout** (second computer only)
+   - On the first computer, open Bartender → Settings → Advanced and export the configuration.
+   - On the second computer, import that file in the same screen.
 
 ### Verification
 
@@ -150,7 +179,7 @@ setup-dotfiles/
 ├── uninstall.sh                 # Revert changes
 ├── update.sh                    # Update dotfiles
 ├── test.sh                      # Verification script
-├── Brewfile                     # Homebrew packages
+├── Brewfile                     # Homebrew packages and VS Code extensions
 ├── .env.example                 # Environment variables template
 ├── lib/
 │   └── common.sh                # Shared functions library
@@ -161,6 +190,10 @@ setup-dotfiles/
 │   ├── git.sh                   # Git setup
 │   ├── ssh.sh                   # SSH key helper
 │   ├── node.sh                  # Node.js setup
+│   ├── iterm2.sh                # iTerm2 profile
+│   ├── vscode.sh                # VS Code settings and extensions
+│   ├── claude-code.sh           # Claude Code configuration
+│   ├── extras.sh                # GitHub CLI and Espanso configuration
 │   └── apps.sh                  # Optional apps
 └── config/
     ├── zshrc                    # Zsh configuration
@@ -169,7 +202,12 @@ setup-dotfiles/
     ├── p10k.zsh                 # Powerlevel10k theme
     ├── gitconfig                # Git configuration
     ├── gitignore_global         # Global gitignore
-    └── editorconfig             # Editor settings
+    ├── editorconfig             # Editor settings
+    ├── vscode/                  # VS Code settings and keybindings
+    ├── claude-code/             # Claude Code configuration (global, work, playground)
+    ├── iterm2/                  # iTerm2 dynamic profile
+    ├── espanso/                 # Espanso text expansions
+    └── gh/                      # GitHub CLI configuration
 ```
 
 ## Customization
@@ -210,11 +248,14 @@ brew "package-name"
 
 # Add cask (GUI app)
 cask "app-name"
+
+# Add VS Code extension
+vscode "publisher.name"
 ```
 
 Then run:
 ```bash
-brew bundle
+brew bundle --file=Brewfile
 ```
 
 ### Adding Shell Aliases
@@ -334,25 +375,42 @@ git config --list --show-origin
 2. Restart iTerm2
 3. Manually set font in iTerm2 preferences
 
-### Quick Look plugins not working
+### Quick Look extensions not working
+
+QLMarkdown and Syntax Highlight are app extensions.
+macOS loads an extension only after the first start of its app.
+
+1. Open QLMarkdown and Syntax Highlight one time.
+2. In System Settings, open the list of Quick Look extensions.
+3. Make sure that the two extensions are on.
+4. If a preview does not change, run the commands below.
 
 ```bash
-# Reset Quick Look
 qlmanage -r
 qlmanage -r cache
+```
 
-# Check xattr
-xattr -d com.apple.quarantine ~/Library/QuickLook/*.qlgenerator
+### VS Code shortcut for Claude Code
+
+`Cmd+I` opens the Claude Code panel (`claude-vscode.focus` in `config/vscode/keybindings.json`).
+If the shortcut does nothing, make sure that the `anthropic.claude-code` extension is installed:
+
+```bash
+code --list-extensions | grep anthropic.claude-code
 ```
 
 ## Updating
 
-Pull latest changes and re-run:
-
 ```bash
 cd ~/.dotfiles
-./update.sh
+./update.sh            # Pull the repository and apply the symlinks again
+./update.sh --brew     # Also update Homebrew and install new Brewfile entries
+./update.sh --vscode   # Also apply the VS Code settings and extensions
+./update.sh --all      # Everything
 ```
+
+If `update.sh` finds a file that is not a symlink, it copies the file to `~/.dotfiles_backup/<date>/`.
+Then it makes the symlink.
 
 Or manually:
 
@@ -361,6 +419,36 @@ cd ~/.dotfiles
 git pull
 ./install.sh
 ```
+
+## Keeping Two Computers the Same
+
+The `Brewfile` is the single list of tools, apps and VS Code extensions.
+Use these commands on each computer to find the differences.
+
+```bash
+cd ~/.dotfiles
+
+# Show what the Brewfile has and this computer does not have
+brew bundle check --verbose --file=Brewfile
+
+# Show what this computer has and the Brewfile does not have
+brew bundle cleanup --file=Brewfile </dev/null
+
+# Add a VS Code extension to the Brewfile
+brew bundle add --vscode publisher.name --file=Brewfile
+```
+
+CAUTION: Do not run `brew bundle cleanup` with `--force`, and keep `</dev/null` in the command.
+Without `</dev/null`, Homebrew asks a question, and the answer `y` uninstalls everything in the list.
+
+When you add a tool, an app or an extension on one computer:
+
+1. Add it to the `Brewfile`, or change the related file in `config/`.
+2. Commit and push the change.
+3. On the other computer, run `./update.sh --brew --vscode`.
+
+`brew bundle` adopts an app that you installed by hand, if its version is the same as the Homebrew version.
+If the versions are different, update the app first.
 
 ## Uninstalling
 
